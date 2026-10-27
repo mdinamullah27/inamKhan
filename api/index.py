@@ -166,7 +166,9 @@ def root():
     return {"status": "ok"}
 
 
-@app.post("/chat")
+@app.api_route("/chat", methods=["POST"])
+@app.api_route("/api/chat", methods=["POST"])
+@app.api_route("/api/index", methods=["POST"])
 async def chat_endpoint(chat_request: ChatRequest):
     if not me_assistant:
         raise HTTPException(status_code=500, detail="Assistant is not available.")

@@ -72,6 +72,8 @@ document.addEventListener('DOMContentLoaded', () => {
 /* ================================
    Contact Form → FormSubmit (emails inamkhan.me@gmail.com directly)
 =============================== */
+const FORMSUBMIT_ENDPOINT = 'https://formsubmit.co/ajax/880dbd43a85920e08e3230d1568f9e91';
+const CHAT_API_URL = 'https://portfolio-xdk9.vercel.app/chat';
 const contactForm = document.getElementById('contactForm');
 const formStatus = document.getElementById('formStatus');
 const contactSubmit = document.getElementById('contactSubmit');
@@ -109,7 +111,7 @@ if (contactForm) {
         setFormStatus('Sending your message...', null);
 
         try {
-            const res = await fetch('https://formsubmit.co/ajax/inamkhan.me@gmail.com', {
+            const res = await fetch(FORMSUBMIT_ENDPOINT, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -231,7 +233,7 @@ const handleChatSubmit = async (e) => {
     showTypingIndicator();
 
     try {
-        const response = await fetch('/chat', {
+        const response = await fetch(CHAT_API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ message: userMessage, history: chatHistory.slice(0, -1) }),
