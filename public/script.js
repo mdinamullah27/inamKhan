@@ -1,3 +1,80 @@
+// The hero's ribbon settles into a static drawing after its entrance.
+function drawHeroRibbon(canvas) {
+    const context = canvas.getContext('2d');
+    if (!context) return;
+
+    const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+    const duration = 2800;
+    const start = performance.now();
+    let frame;
+
+    function paint(now) {
+        const width = canvas.clientWidth;
+        const height = canvas.clientHeight;
+        if (!width || !height) return;
+
+        const scale = Math.min(window.devicePixelRatio || 1, 2);
+        const pixelsWide = Math.round(width * scale);
+        const pixelsHigh = Math.round(height * scale);
+        if (canvas.width !== pixelsWide || canvas.height !== pixelsHigh) {
+            canvas.width = pixelsWide;
+            canvas.height = pixelsHigh;
+        }
+        context.setTransform(scale, 0, 0, scale, 0, 0);
+        context.clearRect(0, 0, width, height);
+        const progress = motion.matches ? Math.min(1, Math.max(0, (now - start) / duration)) : 1;
+        const drift = (1 - progress) ** 2;
+        const ink = context.createLinearGradient(width * .16, height * .8, width, 0);
+        ink.addColorStop(0, 'rgba(150, 114, 245, 0)');
+        ink.addColorStop(.35, 'rgba(152, 122, 246, .32)');
+        ink.addColorStop(.68, 'rgba(243, 144, 183, .64)');
+        ink.addColorStop(1, 'rgba(255, 201, 132, .86)');
+        context.strokeStyle = ink;
+        context.lineWidth = .95;
+        for (let strand = 0; strand <= 56; strand++) {
+            const t = strand / 56;
+            context.beginPath();
+            context.moveTo(width * .1, height * (.96 - t * .14));
+            context.bezierCurveTo(
+                width * .41, height * (.17 + t * .86 + drift * .2),
+                width * .53, height * (1.15 - t * .27),
+                width * .73, height * (.54 - t * .25 - drift * .12)
+            );
+            context.bezierCurveTo(
+                width * .86, height * (.04 + t * .68),
+                width * .99, height * (.6 - t * .91 + drift * .18),
+                width * 1.08, height * (.13 - t * .22)
+            );
+            context.stroke();
+        }
+        if (progress < 1) frame = requestAnimationFrame(paint);
+    }
+
+    function refresh() {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(paint);
+    }
+    new ResizeObserver(refresh).observe(canvas);
+    motion.addEventListener('change', refresh);
+    refresh();
+}
+
+const ribbon = document.querySelector('.hero-ribbons');
+if (ribbon && 'ResizeObserver' in window) drawHeroRibbon(ribbon);
+
+if ('IntersectionObserver' in window) {
+    const entrances = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('entered-view');
+                entrances.unobserve(entry.target);
+            }
+        }
+    }, { threshold: .08 });
+    document.querySelectorAll('.section-title, .project-card, .pub-item, .timeline-item')
+        .forEach(element => entrances.observe(element));
+}
+
 /* ================================
    Mobile Menu Toggle
 =============================== */
@@ -11,22 +88,21 @@ if (menuToggle && navLinks) {
         menuToggle.setAttribute('aria-expanded', isOpen);
     });
 
-    // Close menu when a link is clicked
-    navLinks.querySelectorAll('a').forEach(link => {
-        link.addEventListener('click', () => {
-            navLinks.classList.remove('open');
-            menuToggle.classList.remove('active');
-            menuToggle.setAttribute('aria-expanded', 'false');
-        });
-    });
+    const closeMenu = () => {
+        navLinks.classList.remove('open');
+        menuToggle.classList.remove('active');
+        menuToggle.setAttribute('aria-expanded', 'false');
+    };
 
-    // Close menu on resize to desktop
-    window.addEventListener('resize', () => {
-        if (window.innerWidth > 768) {
-            navLinks.classList.remove('open');
-            menuToggle.classList.remove('active');
-            menuToggle.setAttribute('aria-expanded', 'false');
+    navLinks.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && navLinks.classList.contains('open')) {
+            closeMenu();
+            menuToggle.focus();
         }
+    });
+    window.matchMedia('(min-width: 769px)').addEventListener('change', event => {
+        if (event.matches) closeMenu();
     });
 }
 
@@ -41,33 +117,9 @@ if (backToTopButton) {
     });
 
     backToTopButton.addEventListener('click', () => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0 });
     });
 }
-
-/* ================================
-   Fade-in Animations on Scroll
-=============================== */
-const fadeElements = document.querySelectorAll('.fade-in');
-
-const fadeInOnScroll = () => {
-    fadeElements.forEach(element => {
-        const elementTop = element.getBoundingClientRect().top;
-        if (elementTop < window.innerHeight - 100) {
-            element.classList.add('is-visible');
-        }
-    });
-};
-
-fadeInOnScroll();
-window.addEventListener('scroll', fadeInOnScroll, { passive: true });
-
-// Show hero content immediately on load
-document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.hero .fade-in').forEach(el => {
-        el.classList.add('is-visible');
-    });
-});
 
 /* ================================
    Contact Form → FormSubmit (emails inamkhan.me@gmail.com directly)
